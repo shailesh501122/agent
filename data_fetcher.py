@@ -115,7 +115,85 @@ def fetch_recent_results():
     return top
 
 
-def get_content_seed():
+def fetch_trending_seed():
+    """Top viral storyline from Google News / Trends, built for a Short."""
+    try:
+        import trends_fetcher
+    except Exception:
+        return None
+    topics = trends_fetcher.fetch_trending_topics()
+    if not topics:
+        return None
+    return {
+        "type": "trending_news",
+        "data": topics,
+        "instruction": (
+            "These are the HOTTEST trending FIFA World Cup 2026 headlines "
+            "right now, pulled live from Google News and Google Trends "
+            "(predictions, lineups, injuries, star players, controversies, "
+            "highlights, records). The 'hours_ago' field shows how fresh each "
+            "is — prefer the freshest, most dramatic angle. Build the whole "
+            "Short around ONE storyline and present it as breaking news that "
+            "JUST dropped — 'this just happened', 'right now', 'minutes ago'. "
+            "Open scene 1 with the single most shocking detail so nobody "
+            "swipes away. Use ONLY what the headlines state — do NOT invent "
+            "scores, goalscorers, minutes, or quotes beyond the headline."
+        ),
+    }
+
+
+def fetch_highlight_seed(player=None):
+    """Player-focused highlight reel seed. Auto-picks the hottest trending
+    player when none is given (falls back to a random current star)."""
+    import random as _random
+    try:
+        import trends_fetcher
+    except Exception:
+        trends_fetcher = None
+
+    topics = []
+    if not player and trends_fetcher:
+        topics = trends_fetcher.fetch_trending_topics()
+        player = trends_fetcher.top_trending_player(topics)
+    if not player and trends_fetcher:
+        player = _random.choice(["Lionel Messi", "Cristiano Ronaldo",
+                                 "Kylian Mbappe", "Erling Haaland",
+                                 "Jude Bellingham", "Lamine Yamal"])
+    player = player or "Lionel Messi"
+
+    # Any fresh headline mentioning the player gives the script real context.
+    context = [t["title"] for t in topics
+               if player.split()[-1].lower() in t.get("title", "").lower()][:4]
+
+    return {
+        "type": "player_highlight",
+        "player": player,
+        "data": {"player": player, "recent_headlines": context},
+        "instruction": (
+            f"Create a high-energy HIGHLIGHT REEL script about {player} at the "
+            "FIFA World Cup 2026. This is NOT a news report — it's a hype montage. "
+            "Each scene's on-screen text must be SHORT and punchy (the player's "
+            "name, a nickname like 'THE GOAT', a jaw-dropping stat, or a single "
+            "hype word like 'UNSTOPPABLE'). The narration is an excited hype-man "
+            "voice big-upping the player over fast clips. Keep every spoken line "
+            "very short and explosive. Only use well-known facts about the player; "
+            f"if recent_headlines are given, weave in what {player} just did. "
+            "End on a question to drive comments."
+        ),
+    }
+
+
+def get_content_seed(mode="auto"):
+    """mode: 'trending' (Google News/Trends first), 'live' (scores first),
+    or 'auto' (trending, then scores, then evergreen)."""
+    if mode in ("auto", "trending"):
+        trending = fetch_trending_seed()
+        if trending:
+            return trending
+        if mode == "trending":
+            # Explicit trending request but fetch failed — fall through.
+            pass
+
     results = fetch_recent_results()
     if results:
         return {

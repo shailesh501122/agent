@@ -3,6 +3,7 @@ import os
 import random
 import subprocess
 import sys
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -15,16 +16,39 @@ _YTDLP = str(Path(sys.executable).parent / "yt-dlp")
 if not Path(_YTDLP).exists():
     _YTDLP = "yt-dlp"
 
-# Royalty-risk-reduced search suffixes — WC 2026 fan/atmosphere/skills
-# content, deliberately NOT official broadcast highlights (copyright strikes).
-SEARCH_SUFFIXES = [
-    "world cup 2026 fans celebration",
-    "world cup 2026 fan reaction",
-    "world cup 2026 stadium atmosphere",
-    "world cup fans crazy reaction",
-    "football skills freestyle",
-    "soccer freestyle skills",
+# FIFA's OFFICIAL channels — clean, relevant, high-quality World Cup content
+# (the same clips they post to Instagram). Shorts are already vertical 9:16.
+# NOTE: this is FIFA-copyrighted footage; re-uploads may get Content ID claims.
+FIFA_CHANNELS = [
+    "https://www.youtube.com/@fifa/shorts",
+    "https://www.youtube.com/@fifaworldcup/shorts",
+    "https://www.youtube.com/@fifa/videos",
+    "https://www.youtube.com/@fifaworldcup/videos",
 ]
+
+# Cache the channel listing so we don't re-scrape it for every scene.
+_FIFA_CACHE = {"ts": 0.0, "videos": []}
+_FIFA_TTL = 1800  # 30 min
+
+# Clean B-roll terms ONLY. Deliberately NO "reaction" / "podcast" / "review"
+# (those return talking-head videos with SUBSCRIBE/LIKE banners burned in) and
+# NO "highlights" (broadcaster-owned, copyright strikes). Cinematic, no-text.
+SEARCH_SUFFIXES = [
+    "soccer slow motion no text",
+    "football cinematic b roll",
+    "soccer stadium atmosphere 4k",
+    "football skills freestyle no commentary",
+    "soccer training cinematic",
+    "football pitch aerial 4k",
+]
+
+# Words that flag junk sources (reactions, podcasts, watermarked compilations).
+# If a result's title contains any of these, skip it.
+JUNK_TITLE_TERMS = (
+    "reaction", "react ", "podcast", "talk", "review", "breakdown", "analysis",
+    "tier list", "subscribe", "vlog", "stream", "discussion", "debate",
+    "press conference", "interview", "explained", "rant", "tactical",
+)
 
 PEXELS_FALLBACK_QUERIES = [
     "soccer fans celebrating", "football stadium crowd", "soccer player",
@@ -48,6 +72,88 @@ def _keywords(text):
     return [w for w in words if len(w) > 3 and w not in stop][:3]
 
 
+# ── FIFA official YouTube channels (primary, clean & relevant) ───────────────
+
+def _fifa_video_list():
+    """Recent videos from FIFA's official channels, cached for 30 min."""
+    if (time.time() - _FIFA_CACHE["ts"]) < _FIFA_TTL and _FIFA_CACHE["videos"]:
+        return _FIFA_CACHE["videos"]
+
+    vids, seen = [], set()
+    for url in FIFA_CHANNELS:
+        try:
+            out = subprocess.run(
+                [_YTDLP, "--flat-playlist", "--playlist-end", "25",
+                 "--no-warnings", "--print", "%(id)s\t%(title)s",
+                 "--extractor-args", "youtube:player_client=tv_embedded", url],
+                capture_output=True, text=True, timeout=60,
+            )
+            for line in out.stdout.splitlines():
+                if "\t" not in line:
+                    continue
+                vid, title = line.split("\t", 1)
+                vid = vid.strip()
+                if vid and vid not in seen:
+                    seen.add(vid)
+                    vids.append({"id": vid, "title": title.strip()})
+        except Exception:
+            continue
+
+    if vids:
+        _FIFA_CACHE["ts"] = time.time()
+        _FIFA_CACHE["videos"] = vids
+    return vids
+
+
+def _fetch_fifa(scene_text, workdir, index):
+    """Download a clean clip from FIFA's official channel, matched to the scene."""
+    vids = _fifa_video_list()
+    if not vids:
+        return None
+
+    kw = _keywords(scene_text)
+
+    def relevance(v):
+        t = v["title"].lower()
+        return sum(2 for k in kw if k in t) + (1 if "match" in t or "goal" in t else 0)
+
+    ranked = sorted(vids, key=relevance, reverse=True)
+    # Top keyword matches first, then mix in fresh ones for variety.
+    candidates = ranked[:6] + random.sample(vids, min(6, len(vids)))
+    seen_c, ordered = set(), []
+    for v in candidates:
+        if v["id"] not in seen_c:
+            seen_c.add(v["id"])
+            ordered.append(v)
+
+    final = workdir / f"raw_clip_{index}.mp4"
+    out_tmpl = str(workdir / f"raw_clip_{index}.%(ext)s")
+
+    for v in ordered[:5]:
+        url = f"https://www.youtube.com/watch?v={v['id']}"
+        cmd = [
+            _YTDLP, url,
+            "--format",
+            (f"bestvideo[height<={config.SOURCE_MAX_HEIGHT}][ext=mp4]+bestaudio[ext=m4a]/"
+             f"bestvideo[height<={config.SOURCE_MAX_HEIGHT}]+bestaudio/"
+             f"best[height<={config.SOURCE_MAX_HEIGHT}]/best"),
+            "--format-sort", f"res:{config.SOURCE_MAX_HEIGHT},fps,vbr",
+            "--merge-output-format", "mp4",
+            "--output", out_tmpl,
+            "--no-playlist",
+            "--download-sections", "*2-27",   # skip intro frames, grab 25 s
+            "--no-part", "--quiet", "--no-warnings", "--socket-timeout", "20",
+            "--extractor-args", "youtube:player_client=tv_embedded",
+        ]
+        try:
+            subprocess.run(cmd, check=True, capture_output=True, timeout=120)
+            if final.exists() and final.stat().st_size > 10_000:
+                return final
+        except Exception:
+            continue
+    return None
+
+
 # ── Dailymotion via yt-dlp (free, no bot detection) ─────────────────────────
 
 def _dailymotion_search(query, limit=5):
@@ -65,20 +171,29 @@ def _dailymotion_search(query, limit=5):
         return []
 
 
+def _is_junk(title):
+    t = (title or "").lower()
+    return any(term in t for term in JUNK_TITLE_TERMS)
+
+
 def _fetch_dailymotion(scene_text, workdir, index):
     """Search Dailymotion API then download via yt-dlp — no bot detection."""
     kw = _keywords(scene_text)
     base = " ".join(kw[:2]) if kw else "football"
-    query = f"{base} world cup 2026 fans"
+    suffix = random.choice(SEARCH_SUFFIXES)
+    query = f"{base} {suffix}"
 
-    videos = _dailymotion_search(query, limit=10)
+    videos = _dailymotion_search(query, limit=12)
     if not videos:
-        videos = _dailymotion_search("world cup 2026 fans celebration", limit=10)
+        videos = _dailymotion_search("soccer cinematic b roll no text", limit=12)
     if not videos:
-        videos = _dailymotion_search("football soccer skills", limit=10)
+        videos = _dailymotion_search("football skills freestyle", limit=12)
     if not videos:
         return None
 
+    # Drop reaction/podcast/watermarked junk by title.
+    clean = [v for v in videos if not _is_junk(v.get("title"))]
+    videos = clean or videos
     random.shuffle(videos)
     final = workdir / f"raw_clip_{index}.mp4"
     out_tmpl = str(workdir / f"raw_clip_{index}.%(ext)s")
@@ -121,9 +236,14 @@ def _fetch_ytdlp(scene_text, workdir, index):
     out_tmpl = str(workdir / f"raw_clip_{index}.%(ext)s")
     final = workdir / f"raw_clip_{index}.mp4"
 
+    # Reject reaction/podcast/talking-head junk by title at download time.
+    junk_re = "|".join(JUNK_TITLE_TERMS).replace(" ", r"\s")
+    match_filter = (f"duration > 20 & duration < 600 & height >= 720 "
+                    f"& title !~= '(?i)({junk_re})'")
+
     cmd = [
         _YTDLP,
-        f"ytsearch3:{query}",
+        f"ytsearch5:{query}",
         "--format",
         (f"bestvideo[height<={config.SOURCE_MAX_HEIGHT}][ext=mp4]+bestaudio[ext=m4a]/"
          f"bestvideo[height<={config.SOURCE_MAX_HEIGHT}]+bestaudio/"
@@ -132,7 +252,7 @@ def _fetch_ytdlp(scene_text, workdir, index):
         "--merge-output-format", "mp4",
         "--output", out_tmpl,
         "--no-playlist",
-        "--match-filter", "duration > 20 & height >= 720",
+        "--match-filter", match_filter,
         "--download-sections", "*0-25",
         "--no-part",
         "--quiet",
@@ -257,30 +377,45 @@ def _fetch_pexels(scene_text, workdir, index):
 
 # ── Public entry point ────────────────────────────────────────────────────────
 
-def fetch_clip(scene_text, workdir, index):
-    """Return path to a downloaded video clip, or None to use fallback card."""
+def fetch_clip(scene_text, workdir, index, focus=None):
+    """Return path to a downloaded video clip, or None to use fallback card.
+
+    `focus` (e.g. a player name) biases every search toward that subject —
+    used by Highlight mode to pull footage of one specific star.
+
+    Priority: FIFA official → clean stock → filtered YouTube/Dailymotion.
+    """
+    # Bias all searches toward the focus subject (player) when set.
+    if focus:
+        scene_text = f"{focus} {scene_text}"
+
     # 0. Reuse already-downloaded footage
     existing = workdir / f"raw_clip_{index}.mp4"
     if existing.exists() and existing.stat().st_size > 10_000:
         return existing
 
-    # 1. Dailymotion via yt-dlp (no bot detection)
-    clip = _fetch_dailymotion(scene_text, workdir, index)
+    # 1. FIFA OFFICIAL channel — clean, relevant, official World Cup footage
+    clip = _fetch_fifa(scene_text, workdir, index)
     if clip:
         return clip
 
-    # 2. YouTube via yt-dlp with tv_embedded client
-    clip = _fetch_ytdlp(scene_text, workdir, index)
+    # 2. Pexels royalty-free stock — clean & professional (requires key)
+    clip = _fetch_pexels(scene_text, workdir, index)
     if clip:
         return clip
 
-    # 3. Pixabay (free API, requires PIXABAY_API_KEY)
+    # 3. Pixabay royalty-free stock — also clean (requires key)
     clip = _fetch_pixabay(scene_text, workdir, index)
     if clip:
         return clip
 
-    # 4. Pexels royalty-free stock (requires PEXELS_API_KEY)
-    clip = _fetch_pexels(scene_text, workdir, index)
+    # 4. Dailymotion (last resort, junk-filtered)
+    clip = _fetch_dailymotion(scene_text, workdir, index)
+    if clip:
+        return clip
+
+    # 5. YouTube search (last resort, junk-filtered)
+    clip = _fetch_ytdlp(scene_text, workdir, index)
     if clip:
         return clip
 

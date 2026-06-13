@@ -75,7 +75,7 @@ def _scene_audio_from_dir(workdir, script):
 
 # ── background jobs ──────────────────────────────────────────────────────────
 
-def _job_generate(job, quality, topic):
+def _job_generate(job, quality, topic, mode="auto", auto_upload=None):
     try:
         _apply_quality(quality)
         import data_fetcher, script_generator, voiceover, video_renderer
@@ -85,19 +85,34 @@ def _job_generate(job, quality, topic):
         workdir.mkdir(parents=True)
         job["video"] = stamp
 
-        _progress(job, 5, "Fetching content seed...")
-        _log(job, "1/4 Getting content seed...")
-        if topic:
+        if mode == "highlight":
+            _progress(job, 5, "Picking trending player for highlight reel...")
+            _log(job, "1/4 Building player highlight reel...")
+            seed = data_fetcher.fetch_highlight_seed(player=topic or None)
+            _log(job, f"    player: {seed.get('player')}")
+        elif topic:
+            _progress(job, 5, "Using your custom topic...")
+            _log(job, "1/4 Getting content seed...")
             seed = {"type": "custom",
                     "instruction": f"Create a YouTube Short about: {topic}",
                     "data": {"topic": topic}}
+        elif mode == "trending":
+            _progress(job, 5, "Fetching LIVE trending topics (Google News/Trends)...")
+            _log(job, "1/4 Fetching LIVE trending topics...")
+            seed = data_fetcher.get_content_seed(mode="trending")
+            if seed.get("type") == "trending_news":
+                _log(job, f"    trending: {seed['data'][0]['title']}")
         else:
-            seed = data_fetcher.get_content_seed()
+            _progress(job, 5, "Fetching content seed...")
+            _log(job, "1/4 Getting content seed...")
+            seed = data_fetcher.get_content_seed(mode="auto")
 
         _progress(job, 20, "Generating script with AI...")
         _log(job, "2/4 Generating script...")
         script = script_generator.generate_script(seed)
         script["seed_type"] = seed.get("type", "unknown")
+        if seed.get("player"):
+            script["player"] = seed["player"]
         (workdir / "script.json").write_text(json.dumps(script, indent=2))
         _log(job, f"    title: {script['title']}")
 
@@ -113,8 +128,45 @@ def _job_generate(job, quality, topic):
             script, scene_audio, workdir, workdir / "short.mp4",
             progress_cb=lambda f, step: _progress(job, 60 + int(f * 37), step),
         )
-        _progress(job, 98, "Finalizing...")
-        _finish(job, True, "Done — video ready.")
+        # Resolve auto-upload: explicit request value wins, else server default.
+        do_upload = config.AUTO_UPLOAD if auto_upload is None else auto_upload
+
+        if do_upload:
+            _progress(job, 96, "Uploading to YouTube...")
+            _log(job, "5/5 Auto-uploading to YouTube...")
+            try:
+                import youtube_uploader
+                vid = youtube_uploader.upload_to_youtube(workdir / "short.mp4", script)
+            except Exception as up_err:
+                vid = None
+                _log(job, f"    upload failed: {up_err}")
+                _finish(job, True, f"Video ready, but upload failed: {up_err}")
+            else:
+                if vid:
+                    _log(job, f"    https://youtube.com/shorts/{vid}")
+                    # Auto-delete from server ONLY after a confirmed upload.
+                    if config.AUTO_DELETE:
+                        _progress(job, 99, "Cleaning up server storage...")
+                        try:
+                            import shutil
+                            shutil.rmtree(workdir)
+                            job["video"] = None  # no local copy to open
+                            _log(job, "    deleted from server (uploaded OK)")
+                            _finish(job, True, f"Uploaded & cleaned up: "
+                                               f"youtube.com/shorts/{vid}")
+                        except Exception as del_err:
+                            _log(job, f"    cleanup failed: {del_err}")
+                            _finish(job, True, f"Uploaded: youtube.com/shorts/{vid} "
+                                               f"(cleanup failed: {del_err})")
+                    else:
+                        _finish(job, True, f"Done — uploaded: youtube.com/shorts/{vid} "
+                                           f"(privacy: {config.YOUTUBE_PRIVACY}).")
+                else:
+                    _finish(job, True, "Video ready — upload skipped (YouTube "
+                                       "auth/credentials missing; see logs).")
+        else:
+            _progress(job, 98, "Finalizing...")
+            _finish(job, True, "Done — video ready.")
     except Exception as e:
         _finish(job, False, f"Error: {e}")
 
@@ -204,6 +256,9 @@ def status():
         "competitions": config.COMPETITIONS,
         "captions": config.CAPTIONS,
         "music": config.MUSIC,
+        "auto_upload": config.AUTO_UPLOAD,
+        "auto_delete": config.AUTO_DELETE,
+        "yt_ready": config.YOUTUBE_TOKEN_FILE.exists(),
     })
 
 
@@ -267,9 +322,41 @@ def generate():
     data = request.get_json(force=True)
     quality = data.get("quality", "4k")
     topic = (data.get("topic") or "").strip() or None
-    jobs = [_spawn(_job_generate, quality, topic)
+    mode = data.get("mode", "auto")
+    # None => fall back to server's AUTO_UPLOAD env default.
+    auto_upload = data.get("auto_upload", None)
+    jobs = [_spawn(_job_generate, quality, topic, mode, auto_upload)
             for _ in range(int(data.get("count", 1)))]
     return jsonify({"jobs": [j["id"] for j in jobs]})
+
+
+@app.get("/api/trending")
+def trending():
+    """Live trending football headlines for the UI preview panel."""
+    import trends_fetcher
+    try:
+        return jsonify(trends_fetcher.fetch_trending_topics())
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.get("/api/trend-countries")
+def trend_countries():
+    """Country list for the Google Trends dropdown."""
+    import trends_fetcher
+    return jsonify([{"code": c, "name": n}
+                    for c, n in trends_fetcher.TREND_COUNTRIES])
+
+
+@app.get("/api/google-trends")
+def google_trends():
+    """Live Google Trends searches for the selected country."""
+    import trends_fetcher
+    geo = request.args.get("geo", "US")
+    try:
+        return jsonify(trends_fetcher.fetch_google_trends(geo))
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
 
 
 @app.post("/api/rerender/<stamp>")

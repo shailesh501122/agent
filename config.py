@@ -60,7 +60,13 @@ COMPETITIONS = os.getenv("COMPETITIONS", "WC")
 YOUTUBE_CLIENT_SECRETS = BASE_DIR / "client_secrets.json"
 YOUTUBE_TOKEN_FILE = BASE_DIR / "token.json"
 YOUTUBE_CATEGORY_ID = "17"
-YOUTUBE_PRIVACY = "private"
+YOUTUBE_PRIVACY = os.getenv("YOUTUBE_PRIVACY", "private")
+
+# Auto-pipeline: upload each finished video to YouTube, then (optionally) delete
+# its workdir from this server to save disk. AUTO_DELETE only ever runs AFTER a
+# confirmed successful upload — an un-uploaded video is never deleted.
+AUTO_UPLOAD = os.getenv("AUTO_UPLOAD", "0") == "1"
+AUTO_DELETE = os.getenv("AUTO_DELETE", "0") == "1"
 
 # Fallback topics if no fresh WC match data — still framed around WC 2026
 TOPICS = [

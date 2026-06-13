@@ -39,11 +39,11 @@ body {
 
 /* ── Topbar ── */
 .topbar {
-  height: 56px; flex-shrink: 0;
+  min-height: 56px; flex-shrink: 0;
   background: var(--panel);
   border-bottom: 1px solid var(--border);
-  display: flex; align-items: center;
-  padding: 0 20px; gap: 14px;
+  display: flex; align-items: center; flex-wrap: wrap;
+  padding: 8px 20px; gap: 8px 12px;
 }
 
 .brand { display: flex; align-items: center; gap: 10px; }
@@ -84,6 +84,9 @@ body {
 
 .spacer { flex: 1; }
 
+/* Keep each label + its control together when the toolbar wraps. */
+.ctl { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+
 .field-label {
   font-size: 10px; font-weight: 600; color: var(--dim);
   text-transform: uppercase; letter-spacing: 1px; white-space: nowrap;
@@ -102,8 +105,11 @@ select:focus, input:focus, textarea:focus {
   box-shadow: 0 0 0 3px rgba(16,185,129,.12);
 }
 
-input[type=number] { width: 56px; text-align: center; }
-#topic-input { width: 240px; }
+input[type=number] { width: 50px; text-align: center; }
+#topic-input { width: 180px; }
+#trend-country { max-width: 120px; }
+#trend-pick { max-width: 180px; }
+#trend-pick option, #trend-country option { background: var(--panel2); color: var(--text); }
 
 .btn {
   font-family: inherit; font-size: 12px; font-weight: 600;
@@ -128,6 +134,35 @@ input[type=number] { width: 56px; text-align: center; }
 .btn-danger { color: var(--red); }
 .btn-danger:hover { background: rgba(239,68,68,.1); border-color: rgba(239,68,68,.35); }
 .btn-sm { padding: 5px 10px; font-size: 11px; }
+
+.trending-toggle { position: relative; }
+.trending-toggle.active {
+  background: linear-gradient(135deg, #f97316, #ef4444);
+  border-color: #f97316; color: #fff; font-weight: 700;
+  box-shadow: 0 0 0 0 rgba(249,115,22,.5); animation: flameGlow 1.8s infinite;
+}
+.trending-toggle.active:hover { background: linear-gradient(135deg, #fb8c3a, #f24a4a); }
+@keyframes flameGlow {
+  0%,100% { box-shadow: 0 0 0 0 rgba(249,115,22,.5); }
+  50%     { box-shadow: 0 0 0 6px rgba(249,115,22,0); }
+}
+
+.highlight-toggle.active {
+  background: linear-gradient(135deg, #6366f1, #a855f7);
+  border-color: #6366f1; color: #fff; font-weight: 700;
+  animation: hlGlow 1.8s infinite;
+}
+.highlight-toggle.active:hover { background: linear-gradient(135deg, #7376f5, #b765f7); }
+@keyframes hlGlow {
+  0%,100% { box-shadow: 0 0 0 0 rgba(139,92,246,.5); }
+  50%     { box-shadow: 0 0 0 6px rgba(139,92,246,0); }
+}
+
+.upload-toggle.active {
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  border-color: #0ea5e9; color: #fff; font-weight: 700;
+}
+.upload-toggle.active:hover { background: linear-gradient(135deg, #1eb0f5, #3573f5); }
 
 .pulsing { animation: pulse 1.4s infinite; }
 @keyframes pulse {
@@ -395,15 +430,23 @@ input[type=number] { width: 56px; text-align: center; }
     <span class="wc-badge">FIFA WORLD CUP 2026</span>
     <span class="status-pill" id="status-pill"><span class="dot"></span><span id="status-text">Checking data source…</span></span>
     <div class="spacer"></div>
-    <span class="field-label">Topic</span>
-    <input type="text" id="topic-input" placeholder="Blank = latest WC match (auto)">
-    <span class="field-label">Quality</span>
-    <select id="quality">
-      <option value="4k">4K</option>
-      <option value="1080p" selected>1080p</option>
-    </select>
-    <span class="field-label">Count</span>
-    <input type="number" id="count" value="1" min="1" max="5">
+    <span class="ctl"><span class="field-label">🌍 Trends</span>
+      <select id="trend-country" title="Pick a country" onchange="loadGoogleTrends()"></select>
+      <select id="trend-pick" title="Live Google Trends — pick one to use as the topic" onchange="useTrend()">
+        <option value="">Live trends…</option>
+      </select></span>
+    <span class="ctl"><span class="field-label">Topic</span>
+      <input type="text" id="topic-input" placeholder="Blank = latest WC match (auto)"></span>
+    <span class="ctl"><span class="field-label">Quality</span>
+      <select id="quality">
+        <option value="4k">4K</option>
+        <option value="1080p" selected>1080p</option>
+      </select></span>
+    <span class="ctl"><span class="field-label">Count</span>
+      <input type="number" id="count" value="1" min="1" max="5"></span>
+    <button class="btn trending-toggle active" id="trendbtn" onclick="toggleTrending()" title="Pull the hottest live World Cup headlines from Google News &amp; Trends">🔥 Trending</button>
+    <button class="btn highlight-toggle" id="hlbtn" onclick="toggleHighlight()" title="Player highlight reel — auto-picks the hottest trending star, sharpened action footage + hype">⚡ Highlight</button>
+    <button class="btn upload-toggle" id="upbtn" onclick="toggleUpload()" title="Auto-upload each finished video to YouTube (and delete from server if AUTO_DELETE is on)">☁ Auto-post</button>
     <button class="btn btn-primary" id="genbtn" onclick="generate()">Generate</button>
   </div>
 
@@ -464,13 +507,20 @@ const esc = t => String(t ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').repl
 async function loadStatus() {
   try {
     const s = await api('/api/status');
+    // Reflect the server's auto-post default in the toggle.
+    uploadOn = !!s.auto_upload;
+    $('#upbtn').classList.toggle('active', uploadOn);
+    $('#upbtn').title = s.yt_ready
+      ? (s.auto_delete ? 'Auto-upload to YouTube, then delete from server'
+                       : 'Auto-upload each finished video to YouTube')
+      : 'Auto-upload (⚠ YouTube not authorized yet — token.json missing)';
     const pill = $('#status-pill'), txt = $('#status-text');
     if (s.live_data) {
       pill.className = 'status-pill ok';
       txt.textContent = 'Live WC data connected';
     } else {
       pill.className = 'status-pill warn';
-      txt.textContent = 'No FOOTBALL_DATA_API_KEY — evergreen mode';
+      txt.textContent = '';
       pill.title = 'Set the FOOTBALL_DATA_API_KEY environment variable (free at football-data.org) and restart to generate Shorts from live World Cup 2026 matches.';
     }
   } catch {}
@@ -659,10 +709,42 @@ async function refetch(i) {
 }
 
 // ── ACTIONS ───────────────────────────────────────────────────
+let trendingOn = true;
+let highlightOn = false;
+let uploadOn = false;
+
+function toggleUpload() {
+  uploadOn = !uploadOn;
+  $('#upbtn').classList.toggle('active', uploadOn);
+  toast(uploadOn ? '☁ Auto-post ON — uploads to YouTube when done'
+                 : 'Auto-post off — videos stay in the library');
+}
+
+function toggleTrending() {
+  trendingOn = !trendingOn;
+  $('#trendbtn').classList.toggle('active', trendingOn);
+  if (trendingOn && highlightOn) {       // mutually exclusive
+    highlightOn = false; $('#hlbtn').classList.remove('active');
+  }
+  toast(trendingOn ? '🔥 Trending mode ON — live Google News/Trends'
+                   : 'Trending mode off — auto (latest match)');
+}
+
+function toggleHighlight() {
+  highlightOn = !highlightOn;
+  $('#hlbtn').classList.toggle('active', highlightOn);
+  if (highlightOn && trendingOn) {        // mutually exclusive
+    trendingOn = false; $('#trendbtn').classList.remove('active');
+  }
+  toast(highlightOn ? '⚡ Highlight mode ON — auto player reel (hype + footage)'
+                    : 'Highlight mode off');
+}
+
 async function generate() {
   const btn = $('#genbtn');
   btn.disabled = true; btn.textContent = 'Running…';
   btn.classList.add('pulsing');
+  const mode = highlightOn ? 'highlight' : (trendingOn ? 'trending' : 'auto');
   await api('/api/generate', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
@@ -670,6 +752,8 @@ async function generate() {
       quality: $('#quality').value,
       count: +$('#count').value,
       topic: $('#topic-input').value,
+      mode,
+      auto_upload: uploadOn,
     }),
   });
   setTimeout(() => {
@@ -759,9 +843,48 @@ function toast(msg) {
   setTimeout(() => { d.remove(); if (!strip.children.length) strip.classList.remove('open'); }, 4000);
 }
 
+// ── GOOGLE TRENDS DROPDOWN ────────────────────────────────────
+async function loadTrendCountries() {
+  let countries; try { countries = await api('/api/trend-countries'); } catch { return; }
+  const sel = $('#trend-country');
+  sel.innerHTML = countries.map(c =>
+    `<option value="${c.code}"${c.code === 'US' ? ' selected' : ''}>${esc(c.name)}</option>`
+  ).join('');
+  loadGoogleTrends();
+}
+
+async function loadGoogleTrends() {
+  const geo = $('#trend-country').value || 'US';
+  const pick = $('#trend-pick');
+  pick.innerHTML = '<option value="">Loading trends…</option>';
+  let trends; try { trends = await api('/api/google-trends?geo=' + geo); } catch { trends = []; }
+  if (!trends || !trends.length) {
+    pick.innerHTML = '<option value="">No trends found</option>';
+    return;
+  }
+  pick.innerHTML = '<option value="">📈 Pick a trend…</option>' + trends.map(t => {
+    const tag = t.football ? '⚽ ' : '';
+    const label = t.traffic ? `${tag}${t.title} (${t.traffic})` : `${tag}${t.title}`;
+    return `<option value="${esc(t.title)}" data-news="${esc(t.news_title || '')}">${esc(label)}</option>`;
+  }).join('');
+}
+
+function useTrend() {
+  const opt = $('#trend-pick').selectedOptions[0];
+  if (!opt || !opt.value) return;
+  const news = opt.getAttribute('data-news');
+  // Put the trend (with news context) into the topic so Generate uses it.
+  $('#topic-input').value = news ? `${opt.value} — ${news}` : opt.value;
+  // A specific trend is a custom topic, so turn off trending/highlight auto-modes.
+  trendingOn = false; $('#trendbtn').classList.remove('active');
+  highlightOn = false; $('#hlbtn').classList.remove('active');
+  toast(`📈 Topic set from Google Trends: ${opt.value}`);
+}
+
 // ── INIT ──────────────────────────────────────────────────────
 loadStatus();
 loadLibrary();
+loadTrendCountries();
 setInterval(pollJobs, 1500);
 </script>
 </body>

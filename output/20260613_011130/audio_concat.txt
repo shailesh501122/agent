@@ -1,5 +1,0 @@
-file 'A:\Agent\Footballai\football-shorts-agent\football-shorts-agent\output\20260613_011130\scene_0.mp3'
-file 'A:\Agent\Footballai\football-shorts-agent\football-shorts-agent\output\20260613_011130\scene_1.mp3'
-file 'A:\Agent\Footballai\football-shorts-agent\football-shorts-agent\output\20260613_011130\scene_2.mp3'
-file 'A:\Agent\Footballai\football-shorts-agent\football-shorts-agent\output\20260613_011130\scene_3.mp3'
-file 'A:\Agent\Footballai\football-shorts-agent\football-shorts-agent\output\20260613_011130\scene_4.mp3'

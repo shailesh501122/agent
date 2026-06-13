@@ -108,23 +108,38 @@ def _probe_duration(path):
         return None
 
 
-def _clip_plain(clip_path, duration, workdir, index):
-    """Resize/crop real clip to 9:16, random start offset for variety."""
+def _clip_plain(clip_path, duration, workdir, index, sharpen=False, punch_zoom=False):
+    """Resize/crop real clip to 9:16, random start offset for variety.
+
+    sharpen   — adds 'sharpen + clarity' (unsharp + saturation) like the CapCut
+                highlight workflow, for crisp, punchy footage.
+    punch_zoom — slow push-in to approximate following the action.
+    """
     out = workdir / f"scene_{index}.mp4"
     ss = []
     src_dur = _probe_duration(clip_path)
     if src_dur and src_dur > duration + 1.5:
         start = random.uniform(0, src_dur - duration - 0.5)
         ss = ["-ss", f"{start:.2f}"]
+
+    vf = (f"scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,"
+          f"crop={W}:{H},setsar=1")
+    if punch_zoom:
+        frames = max(int(duration * config.FPS), 1)
+        vf += (f",scale={int(W * 1.4)}:-2,"
+               f"zoompan=z='min(1+0.12*on/{frames},1.14)':d={frames}:"
+               f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={W}x{H}:fps={config.FPS}")
+    if sharpen:
+        # Crisp + slightly punchier colour — the highlight-reel look.
+        vf += ",unsharp=5:5:0.9:5:5:0.0,eq=saturation=1.18:contrast=1.06"
+
     subprocess.run(
         [
             "ffmpeg", "-y",
             *ss,
             "-i", str(clip_path),
             "-t", str(duration),
-            "-vf",
-            (f"scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,"
-             f"crop={W}:{H},setsar=1"),
+            "-vf", vf,
             "-r", str(config.FPS),
             *X264,
             "-an",
@@ -307,6 +322,10 @@ def render_video(script, scene_audio, workdir, out_path, progress_cb=None):
         if progress_cb:
             progress_cb(min(frac, 1.0), step)
 
+    # Highlight reels: footage focused on one player, sharpened + punch-zoomed.
+    highlight = script.get("seed_type") == "player_highlight"
+    focus_player = script.get("player") if highlight else None
+
     palette = random.choice(PALETTES)
     total = len(script["scenes"])
     scene_clips = []
@@ -318,12 +337,15 @@ def render_video(script, scene_audio, workdir, out_path, progress_cb=None):
         _p(i / steps, f"Scene {i + 1}/{total}: fetching footage")
         print(f"         scene {i + 1}/{total}: fetching footage...", end=" ", flush=True)
 
-        clip_path = footage_fetcher.fetch_clip(scene["text"], workdir, i)
+        clip_path = footage_fetcher.fetch_clip(scene["text"], workdir, i,
+                                               focus=focus_player)
         if clip_path:
             _p((i + 0.5) / steps, f"Scene {i + 1}/{total}: encoding")
             print("got clip, encoding...")
             try:
-                scene_clips.append(_clip_plain(clip_path, duration, workdir, i))
+                scene_clips.append(_clip_plain(
+                    clip_path, duration, workdir, i,
+                    sharpen=highlight, punch_zoom=highlight))
                 continue
             except subprocess.CalledProcessError:
                 print(f"         scene {i + 1}: processing failed, using fallback card")
