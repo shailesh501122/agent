@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shorts Studio — World Cup 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:      #0B0D10;
+  --panel:   #11141A;
+  --panel2:  #161A22;
+  --panel3:  #1C212B;
+  --border:  #222834;
+  --border2: #2D3543;
+  --text:    #E6E9EE;
+  --muted:   #8B93A1;
+  --dim:     #5A6270;
+  --accent:  #10B981;
+  --accent2: #34D399;
+  --blue:    #3B82F6;
+  --red:     #EF4444;
+  --amber:   #F59E0B;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: 'Inter', -apple-system, sans-serif;
+  background: var(--bg); color: var(--text);
+  font-size: 13px; -webkit-font-smoothing: antialiased;
+}
+
+.hidden { display: none !important; }
+
+/* ── Layout ── */
+#app { height: 100vh; display: flex; flex-direction: column; }
+.workspace { flex: 1; display: flex; min-height: 0; }
+
+/* ── Topbar ── */
+.topbar {
+  height: 56px; flex-shrink: 0;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding: 0 20px; gap: 14px;
+}
+
+.brand { display: flex; align-items: center; gap: 10px; }
+
+.brand-mark {
+  width: 30px; height: 30px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--accent), #059669);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; color: #fff;
+}
+
+.brand-name { font-weight: 700; font-size: 14px; letter-spacing: -.2px; }
+.brand-sub  { font-size: 10px; color: var(--muted); margin-top: 1px; letter-spacing: .4px; }
+
+.wc-badge {
+  font-size: 10px; font-weight: 700; letter-spacing: .8px;
+  color: var(--accent2);
+  border: 1px solid rgba(16,185,129,.35);
+  background: rgba(16,185,129,.08);
+  padding: 4px 9px; border-radius: 999px;
+  white-space: nowrap;
+}
+
+.status-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: 600;
+  padding: 5px 11px; border-radius: 999px;
+  border: 1px solid var(--border2);
+  background: var(--panel2);
+  color: var(--muted); white-space: nowrap;
+}
+
+.status-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); }
+.status-pill.ok    { color: var(--accent2); border-color: rgba(16,185,129,.35); }
+.status-pill.ok .dot { background: var(--accent); box-shadow: 0 0 6px rgba(16,185,129,.8); }
+.status-pill.warn  { color: var(--amber); border-color: rgba(245,158,11,.35); }
+.status-pill.warn .dot { background: var(--amber); }
+
+.spacer { flex: 1; }
+
+.field-label {
+  font-size: 10px; font-weight: 600; color: var(--dim);
+  text-transform: uppercase; letter-spacing: 1px; white-space: nowrap;
+}
+
+select, input[type=text], input[type=number], textarea {
+  font-family: inherit; font-size: 12px;
+  background: var(--panel2); color: var(--text);
+  border: 1px solid var(--border2); border-radius: 8px;
+  padding: 7px 11px; outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+
+select:focus, input:focus, textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(16,185,129,.12);
+}
+
+input[type=number] { width: 56px; text-align: center; }
+#topic-input { width: 240px; }
+
+.btn {
+  font-family: inherit; font-size: 12px; font-weight: 600;
+  padding: 7px 14px; border-radius: 8px;
+  border: 1px solid var(--border2);
+  background: var(--panel2); color: var(--text);
+  cursor: pointer; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 6px;
+  transition: background .15s, border-color .15s, transform .1s;
+}
+
+.btn:hover { background: var(--panel3); border-color: var(--dim); }
+.btn:active { transform: scale(.98); }
+
+.btn-primary {
+  background: var(--accent); border-color: var(--accent);
+  color: #04110C; font-weight: 700; padding: 8px 20px; font-size: 13px;
+}
+.btn-primary:hover { background: var(--accent2); border-color: var(--accent2); }
+.btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+
+.btn-danger { color: var(--red); }
+.btn-danger:hover { background: rgba(239,68,68,.1); border-color: rgba(239,68,68,.35); }
+.btn-sm { padding: 5px 10px; font-size: 11px; }
+
+.pulsing { animation: pulse 1.4s infinite; }
+@keyframes pulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(16,185,129,.45); }
+  50%     { box-shadow: 0 0 0 7px rgba(16,185,129,0); }
+}
+
+/* ── Panels ── */
+.left-panel {
+  width: 292px; flex-shrink: 0;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; min-height: 0;
+}
+
+.right-panel {
+  width: 320px; flex-shrink: 0;
+  background: var(--panel);
+  border-left: 1px solid var(--border);
+  display: flex; flex-direction: column; min-height: 0;
+}
+
+.panel-head {
+  flex-shrink: 0;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+
+.panel-title { font-size: 12px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; color: var(--muted); }
+.panel-count {
+  font-size: 11px; font-weight: 600; color: var(--accent2);
+  background: rgba(16,185,129,.1);
+  padding: 2px 8px; border-radius: 999px;
+}
+
+.panel-body { flex: 1; overflow-y: auto; min-height: 0; }
+
+/* ── Library ── */
+.vid-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 10px; padding: 12px;
+}
+
+.vid-card {
+  cursor: pointer; border-radius: 10px; overflow: hidden;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  transition: border-color .15s, transform .15s, box-shadow .15s;
+  animation: fadeIn .25s ease both;
+}
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; } }
+
+.vid-card:hover { border-color: var(--border2); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+.vid-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+.vid-thumb {
+  width: 100%; aspect-ratio: 9/16;
+  background: var(--panel3);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; position: relative; overflow: hidden;
+}
+
+.vid-thumb video { width: 100%; height: 100%; object-fit: cover; }
+
+.vid-thumb .play-overlay {
+  position: absolute; inset: 0;
+  background: rgba(0,0,0,.45);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; transition: opacity .15s;
+}
+
+.vid-card:hover .play-overlay { opacity: 1; }
+
+.play-circle {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: rgba(255,255,255,.92); color: #000;
+  display: flex; align-items: center; justify-content: center; font-size: 12px;
+}
+
+.vid-info { padding: 8px 9px 9px; }
+
+.vid-title {
+  font-size: 11px; font-weight: 600; line-height: 1.35;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; margin-bottom: 6px;
+}
+
+.vid-meta { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+
+.chip {
+  font-size: 9px; font-weight: 700; letter-spacing: .5px;
+  padding: 2px 6px; border-radius: 4px;
+  background: var(--panel3); color: var(--muted);
+  text-transform: uppercase;
+}
+
+.chip.green { background: rgba(16,185,129,.14); color: var(--accent2); }
+.chip.live  { background: rgba(239,68,68,.14);  color: #F87171; }
+.chip.fact  { background: rgba(59,130,246,.14); color: #60A5FA; }
+
+.vid-date { font-size: 10px; color: var(--dim); }
+
+/* ── Preview ── */
+.preview-center {
+  flex: 1; min-width: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 24px; gap: 16px;
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 0%, rgba(16,185,129,.04), transparent),
+    var(--bg);
+}
+
+.vid-shell {
+  aspect-ratio: 9/16;
+  max-height: calc(100vh - 200px);
+  background: #000; border-radius: 14px; overflow: hidden;
+  box-shadow: 0 12px 48px rgba(0,0,0,.7), 0 0 0 1px var(--border);
+}
+
+.vid-shell video { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.preview-empty { text-align: center; color: var(--dim); }
+.preview-empty .big-icon { font-size: 40px; margin-bottom: 14px; opacity: .35; }
+.preview-empty p { font-size: 13px; line-height: 1.6; }
+
+.preview-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+
+/* ── Editor ── */
+.rp-wrap { padding: 14px; }
+
+.rp-field { margin-bottom: 14px; }
+.rp-field label {
+  display: block; font-size: 10px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 1px;
+  color: var(--dim); margin-bottom: 6px;
+}
+.rp-field input { width: 100%; font-weight: 600; }
+
+.scene-card {
+  border: 1px solid var(--border); border-radius: 10px;
+  margin-bottom: 8px; overflow: hidden;
+  background: var(--panel2);
+}
+
+.scene-card.open { border-color: var(--border2); }
+
+.sc-head {
+  display: flex; align-items: center; gap: 9px;
+  padding: 10px 12px; cursor: pointer; user-select: none;
+  transition: background .15s;
+}
+
+.sc-head:hover { background: var(--panel3); }
+
+.sc-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.sc-dot.full    { background: var(--accent); }
+.sc-dot.partial { background: var(--amber); }
+.sc-dot.none    { background: var(--dim); }
+
+.sc-num { font-weight: 700; font-size: 11px; color: var(--accent2); min-width: 26px; }
+
+.sc-preview {
+  flex: 1; font-size: 11px; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.sc-arr { font-size: 9px; color: var(--dim); transition: transform .15s; }
+.scene-card.open .sc-arr { transform: rotate(180deg); }
+
+.sc-body { padding: 12px; border-top: 1px solid var(--border); display: none; background: var(--panel); }
+.scene-card.open .sc-body { display: block; }
+
+.sc-field { margin-bottom: 10px; }
+.sc-field:last-child { margin-bottom: 0; }
+.sc-field label {
+  display: block; font-size: 9px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 1px;
+  color: var(--dim); margin-bottom: 5px;
+}
+
+.sc-field textarea { width: 100%; resize: vertical; min-height: 48px; font-size: 11px; }
+
+.sc-actions { display: flex; gap: 6px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
+.sc-actions audio { height: 26px; flex: 1; min-width: 0; filter: invert(.9) hue-rotate(180deg); }
+
+.rp-footer {
+  flex-shrink: 0;
+  padding: 12px 14px;
+  border-top: 1px solid var(--border);
+  display: flex; gap: 8px; flex-wrap: wrap;
+}
+
+.rp-hint { font-size: 10px; color: var(--dim); line-height: 1.6; padding: 0 14px 12px; }
+
+.empty-state { padding: 48px 20px; text-align: center; color: var(--dim); }
+.empty-state .ei { font-size: 26px; margin-bottom: 12px; opacity: .45; }
+.empty-state p { font-size: 12px; line-height: 1.6; }
+
+/* ── Jobs strip ── */
+#progress-strip {
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0; max-height: 0; overflow: hidden;
+  transition: max-height .3s ease;
+}
+
+#progress-strip.open { max-height: 190px; overflow-y: auto; }
+
+.job-row {
+  display: flex; align-items: center; gap: 14px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--border);
+  animation: fadeIn .2s ease;
+}
+.job-row:last-child { border-bottom: none; }
+
+.job-status { display: flex; align-items: center; gap: 7px; min-width: 96px; }
+.job-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.job-dot.running { background: var(--accent); animation: blink 1.2s steps(1) infinite; }
+.job-dot.done    { background: var(--accent); }
+.job-dot.error   { background: var(--red); }
+
+@keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: .2; } }
+
+.job-kind { font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+.job-kind.running, .job-kind.done { color: var(--accent2); }
+.job-kind.error { color: var(--red); }
+
+.job-step {
+  flex: 1; font-size: 11px; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+}
+
+.job-stamp { font-size: 10px; color: var(--dim); font-variant-numeric: tabular-nums; min-width: 84px; text-align: right; }
+
+.prog-wrap { display: flex; align-items: center; gap: 10px; min-width: 190px; }
+.prog-track { flex: 1; height: 4px; background: var(--panel3); border-radius: 2px; overflow: hidden; }
+.prog-fill { height: 100%; border-radius: 2px; transition: width .7s ease; }
+.prog-fill.running, .prog-fill.done { background: var(--accent); }
+.prog-fill.error { background: var(--red); opacity: .5; }
+.prog-pct { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 38px; text-align: right; }
+
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--dim); }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">⚽</div>
+      <div>
+        <div class="brand-name">Shorts Studio</div>
+        <div class="brand-sub">AUTOMATED FOOTBALL SHORTS</div>
+      </div>
+    </div>
+    <span class="wc-badge">FIFA WORLD CUP 2026</span>
+    <span class="status-pill" id="status-pill"><span class="dot"></span><span id="status-text">Checking data source…</span></span>
+    <div class="spacer"></div>
+    <span class="field-label">Topic</span>
+    <input type="text" id="topic-input" placeholder="Blank = latest WC match (auto)">
+    <span class="field-label">Quality</span>
+    <select id="quality">
+      <option value="4k">4K</option>
+      <option value="1080p" selected>1080p</option>
+    </select>
+    <span class="field-label">Count</span>
+    <input type="number" id="count" value="1" min="1" max="5">
+    <button class="btn btn-primary" id="genbtn" onclick="generate()">Generate</button>
+  </div>
+
+  <!-- Workspace -->
+  <div class="workspace">
+
+    <!-- Library -->
+    <div class="left-panel">
+      <div class="panel-head">
+        <span class="panel-title">Library</span>
+        <span class="panel-count" id="lib-count">0</span>
+      </div>
+      <div class="panel-body">
+        <div class="vid-grid" id="vid-grid">
+          <div style="grid-column:1/-1">
+            <div class="empty-state"><div class="ei">🎬</div><p>No videos yet.<br>Hit Generate to create your first Short.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Preview -->
+    <div class="preview-center" id="preview-center">
+      <div class="preview-empty">
+        <div class="big-icon">▶</div>
+        <p>Select a video from the library<br>or generate a new one</p>
+      </div>
+    </div>
+
+    <!-- Editor -->
+    <div class="right-panel">
+      <div class="panel-head">
+        <span class="panel-title">Scene Editor</span>
+        <span id="sc-count" style="font-size:11px;color:var(--muted)"></span>
+      </div>
+      <div class="panel-body">
+        <div id="editor">
+          <div class="empty-state"><div class="ei">✎</div><p>Select a video to edit its scenes</p></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Jobs -->
+  <div id="progress-strip"></div>
+
+</div>
+
+<script>
+let current = null, scriptData = null;
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const api = (u, o) => fetch(u, o).then(r => r.json());
+const esc = t => String(t ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+// ── STATUS ────────────────────────────────────────────────────
+async function loadStatus() {
+  try {
+    const s = await api('/api/status');
+    const pill = $('#status-pill'), txt = $('#status-text');
+    if (s.live_data) {
+      pill.className = 'status-pill ok';
+      txt.textContent = 'Live WC data connected';
+    } else {
+      pill.className = 'status-pill warn';
+      txt.textContent = 'No FOOTBALL_DATA_API_KEY — evergreen mode';
+      pill.title = 'Set the FOOTBALL_DATA_API_KEY environment variable (free at football-data.org) and restart to generate Shorts from live World Cup 2026 matches.';
+    }
+  } catch {}
+}
+
+// ── LIBRARY ───────────────────────────────────────────────────
+function seedChip(t) {
+  if (t === 'recent_results') return '<span class="chip live">LIVE WC</span>';
+  if (t === 'evergreen_topic') return '<span class="chip fact">FACTS</span>';
+  if (t === 'custom') return '<span class="chip">CUSTOM</span>';
+  return '';
+}
+
+async function loadLibrary() {
+  const vids = await api('/api/videos');
+  const grid = $('#vid-grid');
+  $('#lib-count').textContent = vids.length;
+  if (!vids.length) {
+    grid.innerHTML = '<div style="grid-column:1/-1"><div class="empty-state"><div class="ei">🎬</div><p>No videos yet.<br>Hit Generate to create your first Short.</p></div></div>';
+    return;
+  }
+  grid.innerHTML = vids.map((v, i) => `
+    <div class="vid-card ${v.stamp === current ? 'active' : ''}"
+         onclick="select('${v.stamp}')"
+         style="animation-delay:${i * 0.03}s">
+      <div class="vid-thumb">
+        ${v.has_video
+          ? `<video src="/media/${v.stamp}/short.mp4#t=0.5" preload="metadata" muted></video><div class="play-overlay"><div class="play-circle">▶</div></div>`
+          : '⚽'}
+      </div>
+      <div class="vid-info">
+        <div class="vid-title">${esc(v.title)}</div>
+        <div class="vid-meta">
+          ${seedChip(v.seed_type)}
+          <span class="chip ${v.has_video ? 'green' : ''}">${v.has_video ? v.size_mb + 'MB' : 'no render'}</span>
+          <span class="vid-date">${fmtStamp(v.stamp)}</span>
+        </div>
+      </div>
+    </div>`).join('');
+  // Auto-open the latest video if nothing is selected
+  if (!current && vids.length && vids[0].has_video) select(vids[0].stamp);
+}
+
+function fmtStamp(s) {
+  const m = s.match(/(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})/);
+  return m ? `${m[3]}/${m[2]} ${m[4]}:${m[5]}` : s;
+}
+
+async function select(stamp) {
+  current = stamp;
+  loadLibrary();
+  loadPlayer();
+  scriptData = await api('/api/script/' + stamp);
+  renderEditor();
+}
+
+// ── PLAYER ────────────────────────────────────────────────────
+function loadPlayer() {
+  $('#preview-center').innerHTML = `
+    <div class="vid-shell">
+      <video controls src="/media/${current}/short.mp4?t=${Date.now()}"></video>
+    </div>
+    <div class="preview-actions">
+      <button class="btn btn-sm" onclick="rerender()">↺ Re-render</button>
+      <button class="btn btn-sm" onclick="uploadYT()">↑ Upload to YouTube</button>
+      <a href="/media/${current}/short.mp4" download style="text-decoration:none">
+        <button class="btn btn-sm">↓ Download</button>
+      </a>
+      <button class="btn btn-sm btn-danger" onclick="delVideo()">Delete</button>
+    </div>`;
+}
+
+// ── EDITOR ────────────────────────────────────────────────────
+function renderEditor() {
+  const s = scriptData;
+  $('#sc-count').textContent = s.scenes.length + ' scenes';
+  $('#editor').innerHTML = `
+    <div class="rp-wrap">
+      <div class="rp-field">
+        <label>Title</label>
+        <input type="text" id="titlebox" value="${esc(s.title || '')}" placeholder="Video title...">
+      </div>
+      ${s.scenes.map((sc, i) => scHtml(sc, i)).join('')}
+    </div>
+    <div class="rp-footer">
+      <button class="btn btn-sm" onclick="addScene()">+ Add scene</button>
+      <button class="btn btn-sm btn-primary" onclick="saveScript()">Save</button>
+      <button class="btn btn-sm" onclick="saveAndRender()">Save + Render</button>
+    </div>
+    <p class="rp-hint">Editing narration regenerates the voiceover on save. "New clip" clears cached footage for that scene.</p>`;
+}
+
+function scDot(sc) {
+  if (sc.has_audio && sc.has_clip) return 'full';
+  if (sc.has_audio || sc.has_clip) return 'partial';
+  return 'none';
+}
+
+function scHtml(sc, i) {
+  return `
+  <div class="scene-card" id="sc-${i}">
+    <div class="sc-head" onclick="toggleSc(${i})">
+      <div class="sc-dot ${scDot(sc)}"></div>
+      <span class="sc-num">S${String(i+1).padStart(2,'0')}</span>
+      <span class="sc-preview">${esc(sc.text || sc.narration || '')}</span>
+      <span class="sc-arr">▼</span>
+    </div>
+    <div class="sc-body">
+      <div class="sc-field">
+        <label>On-Screen Text</label>
+        <textarea class="stxt">${esc(sc.text)}</textarea>
+      </div>
+      <div class="sc-field">
+        <label>Narration</label>
+        <textarea class="snarr">${esc(sc.narration)}</textarea>
+      </div>
+      <div class="sc-actions">
+        ${sc.has_audio ? `<audio controls preload="none" src="/media/${current}/scene_${i}.mp3?t=${Date.now()}"></audio>` : ''}
+        <button class="btn btn-sm" onclick="refetch(${i})">New clip</button>
+        <button class="btn btn-sm" onclick="moveSc(${i},-1)">↑</button>
+        <button class="btn btn-sm" onclick="moveSc(${i},1)">↓</button>
+        <button class="btn btn-sm btn-danger" onclick="delSc(${i})">✕</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function toggleSc(i) { document.getElementById('sc-' + i).classList.toggle('open'); }
+
+function collectScenes() {
+  return $$('.scene-card').map(d => ({
+    text: d.querySelector('.stxt').value,
+    narration: d.querySelector('.snarr').value,
+  }));
+}
+
+function addScene() {
+  scriptData.scenes = collectScenes().map((s, i) => ({...s, ...flags(i)}));
+  scriptData.scenes.push({text: 'New fact', narration: 'New narration.', has_audio: false, has_clip: false});
+  scriptData.title = $('#titlebox').value;
+  renderEditor();
+}
+
+function delSc(i) {
+  scriptData.scenes = collectScenes().map((s, j) => ({...s, ...flags(j)}));
+  scriptData.scenes.splice(i, 1);
+  scriptData.title = $('#titlebox').value;
+  renderEditor();
+}
+
+function moveSc(i, dir) {
+  const arr = collectScenes().map((s, j) => ({...s, ...flags(j)}));
+  const j = i + dir;
+  if (j < 0 || j >= arr.length) return;
+  [arr[i], arr[j]] = [arr[j], arr[i]];
+  scriptData.scenes = arr;
+  scriptData.title = $('#titlebox').value;
+  renderEditor();
+}
+
+function flags(i) {
+  const o = scriptData.scenes[i] || {};
+  return {has_audio: !!o.has_audio, has_clip: !!o.has_clip};
+}
+
+async function saveScript() {
+  const body = {title: $('#titlebox').value, scenes: collectScenes()};
+  const r = await api('/api/script/' + current, {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body),
+  });
+  scriptData = await api('/api/script/' + current);
+  renderEditor();
+  toast(r.voiceover_regenerated.length
+    ? `Saved — voiceover regenerated for scene(s) ${r.voiceover_regenerated.map(x => x+1).join(', ')}`
+    : 'Saved');
+  loadLibrary();
+}
+
+async function saveAndRender() { await saveScript(); rerender(); }
+
+async function refetch(i) {
+  await api(`/api/scene/${current}/${i}/refetch`, {method: 'POST'});
+  scriptData = await api('/api/script/' + current);
+  renderEditor();
+  toast(`Scene ${i+1}: footage cleared`);
+}
+
+// ── ACTIONS ───────────────────────────────────────────────────
+async function generate() {
+  const btn = $('#genbtn');
+  btn.disabled = true; btn.textContent = 'Running…';
+  btn.classList.add('pulsing');
+  await api('/api/generate', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      quality: $('#quality').value,
+      count: +$('#count').value,
+      topic: $('#topic-input').value,
+    }),
+  });
+  setTimeout(() => {
+    btn.disabled = false; btn.textContent = 'Generate';
+    btn.classList.remove('pulsing');
+  }, 1500);
+}
+
+async function rerender() {
+  await api('/api/rerender/' + current, {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({quality: $('#quality').value}),
+  });
+}
+
+async function uploadYT() {
+  if (confirm('Upload to YouTube?'))
+    await api('/api/upload/' + current, {method: 'POST'});
+}
+
+async function delVideo() {
+  if (!confirm('Delete this video?')) return;
+  await api('/api/video/' + current, {method: 'DELETE'});
+  current = null;
+  $('#preview-center').innerHTML = '<div class="preview-empty"><div class="big-icon">▶</div><p>Select a video from the library</p></div>';
+  $('#editor').innerHTML = '<div class="empty-state"><div class="ei">✎</div><p>Select a video to edit</p></div>';
+  $('#sc-count').textContent = '';
+  loadLibrary();
+}
+
+// ── JOBS ──────────────────────────────────────────────────────
+let prevStates = {}, seenAt = {};
+
+async function pollJobs() {
+  let jobs; try { jobs = await api('/api/jobs'); } catch { return; }
+  const strip = $('#progress-strip');
+  const visible = jobs.filter(j => j.status === 'running' || recentJob(j));
+  if (visible.length) {
+    strip.classList.add('open');
+    strip.innerHTML = visible.map(jobHtml).join('');
+  } else {
+    strip.classList.remove('open');
+    strip.innerHTML = '';
+  }
+  for (const j of jobs) {
+    if (prevStates[j.id] === 'running' && j.status === 'done') {
+      loadLibrary();
+      if (j.video && j.video === current) loadPlayer();
+      else if (j.video && !current) select(j.video);
+    }
+    prevStates[j.id] = j.status;
+  }
+}
+
+function jobHtml(j) {
+  const pct = j.progress ?? (j.status === 'done' ? 100 : 0);
+  const step = j.step || (j.log && j.log[j.log.length - 1]) || '';
+  return `
+  <div class="job-row">
+    <div class="job-status">
+      <div class="job-dot ${j.status}"></div>
+      <span class="job-kind ${j.status}">${j.status === 'done' ? '✓ ' : j.status === 'error' ? '✕ ' : ''}${j.kind}</span>
+    </div>
+    <span class="job-step">${esc(step)}</span>
+    <div class="prog-wrap">
+      <div class="prog-track">
+        <div class="prog-fill ${j.status}" style="width:${pct}%"></div>
+      </div>
+      <span class="prog-pct">${pct}%</span>
+    </div>
+    <span class="job-stamp">${j.video || ''} ${j.started}</span>
+  </div>`;
+}
+
+function recentJob(j) {
+  if (!(j.id in seenAt) && j.status !== 'running') seenAt[j.id] = Date.now();
+  return seenAt[j.id] && Date.now() - seenAt[j.id] < 8000;
+}
+
+function toast(msg) {
+  const strip = $('#progress-strip');
+  strip.classList.add('open');
+  const d = document.createElement('div');
+  d.className = 'job-row';
+  d.innerHTML = `<div class="job-status"><div class="job-dot done"></div><span class="job-kind done">✓ info</span></div><span class="job-step">${esc(msg)}</span>`;
+  strip.prepend(d);
+  setTimeout(() => { d.remove(); if (!strip.children.length) strip.classList.remove('open'); }, 4000);
+}
+
+// ── INIT ──────────────────────────────────────────────────────
+loadStatus();
+loadLibrary();
+setInterval(pollJobs, 1500);
+</script>
+</body>
+</html>

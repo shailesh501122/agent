@@ -1,0 +1,5 @@
+@echo off
+set OPENAI_API_KEY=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
+set OPENROUTER_API_KEY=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
+set QUALITY_PRESET=1080p
+"C:\Users\shail\AppData\Local\Programs\Python\Python313\python.exe" app.py
