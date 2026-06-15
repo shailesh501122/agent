@@ -16,7 +16,7 @@ def _description(video_path, script):
     return desc
 
 
-def upload_to_youtube(video_path, script):
+def upload_to_youtube(video_path, script, privacy=None):
     try:
         from google.auth.transport.requests import Request
         from google.oauth2.credentials import Credentials
@@ -55,7 +55,7 @@ def upload_to_youtube(video_path, script):
             "tags": script.get("tags", []),
             "categoryId": config.YOUTUBE_CATEGORY_ID,
         },
-        "status": {"privacyStatus": config.YOUTUBE_PRIVACY},
+        "status": {"privacyStatus": privacy or config.YOUTUBE_PRIVACY},
     }
     media = MediaFileUpload(str(video_path), mimetype="video/mp4", resumable=True)
     request = youtube.videos().insert(part="snippet,status", body=body, media_body=media)

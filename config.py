@@ -13,6 +13,16 @@ FOOTBALL_DATA_API_KEY = os.getenv("FOOTBALL_DATA_API_KEY", "")
 PEXELS_API_KEY = os.getenv("PEXELS_API_KEY", "")
 PIXABAY_API_KEY = os.getenv("PIXABAY_API_KEY", "")
 
+# Account with this email is auto-granted admin (unlimited credits).
+ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "admin@gmail.com").strip().lower()
+
+# Auto-pilot scheduler: every N hours, generate a trending Short and post it
+# PUBLIC to YouTube (attributed to the admin account). Title gets these tags.
+SCHEDULER_ENABLED = os.getenv("SCHEDULER_ENABLED", "0") == "1"
+SCHEDULE_INTERVAL_HOURS = float(os.getenv("SCHEDULE_INTERVAL_HOURS", "1"))
+SCHEDULE_PRIVACY = os.getenv("SCHEDULE_PRIVACY", "public")
+SCHEDULE_TITLE_TAGS = os.getenv("SCHEDULE_TITLE_TAGS", "#Shorts #FIFA").split()
+
 # 4K vertical (Shorts). Set QUALITY_PRESET to "1080p" for faster renders.
 QUALITY_PRESET = os.getenv("QUALITY_PRESET", "4k")
 

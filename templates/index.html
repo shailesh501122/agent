@@ -7,17 +7,17 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root {
-  --bg:      #0B0D10;
-  --panel:   #11141A;
-  --panel2:  #161A22;
-  --panel3:  #1C212B;
-  --border:  #222834;
-  --border2: #2D3543;
-  --text:    #E6E9EE;
-  --muted:   #8B93A1;
-  --dim:     #5A6270;
-  --accent:  #10B981;
-  --accent2: #34D399;
+  --bg:      #F6F7F9;
+  --panel:   #FFFFFF;
+  --panel2:  #F4F5F7;
+  --panel3:  #ECEEF1;
+  --border:  #E6E8EC;
+  --border2: #D7DBE0;
+  --text:    #1A1A1A;
+  --muted:   #6B7280;
+  --dim:     #9AA1AC;
+  --accent:  #DA291C;
+  --accent2: #B71C13;
   --blue:    #3B82F6;
   --red:     #EF4444;
   --amber:   #F59E0B;
@@ -50,7 +50,7 @@ body {
 
 .brand-mark {
   width: 30px; height: 30px; border-radius: 8px;
-  background: linear-gradient(135deg, var(--accent), #059669);
+  background: linear-gradient(135deg, var(--accent), #A4031F);
   display: flex; align-items: center; justify-content: center;
   font-size: 15px; color: #fff;
 }
@@ -61,8 +61,8 @@ body {
 .wc-badge {
   font-size: 10px; font-weight: 700; letter-spacing: .8px;
   color: var(--accent2);
-  border: 1px solid rgba(16,185,129,.35);
-  background: rgba(16,185,129,.08);
+  border: 1px solid rgba(218,41,28,.35);
+  background: rgba(218,41,28,.08);
   padding: 4px 9px; border-radius: 999px;
   white-space: nowrap;
 }
@@ -77,8 +77,8 @@ body {
 }
 
 .status-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); }
-.status-pill.ok    { color: var(--accent2); border-color: rgba(16,185,129,.35); }
-.status-pill.ok .dot { background: var(--accent); box-shadow: 0 0 6px rgba(16,185,129,.8); }
+.status-pill.ok    { color: var(--accent2); border-color: rgba(218,41,28,.35); }
+.status-pill.ok .dot { background: var(--accent); box-shadow: 0 0 6px rgba(218,41,28,.8); }
 .status-pill.warn  { color: var(--amber); border-color: rgba(245,158,11,.35); }
 .status-pill.warn .dot { background: var(--amber); }
 
@@ -102,7 +102,7 @@ select, input[type=text], input[type=number], textarea {
 
 select:focus, input:focus, textarea:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(16,185,129,.12);
+  box-shadow: 0 0 0 3px rgba(218,41,28,.12);
 }
 
 input[type=number] { width: 50px; text-align: center; }
@@ -126,7 +126,7 @@ input[type=number] { width: 50px; text-align: center; }
 
 .btn-primary {
   background: var(--accent); border-color: var(--accent);
-  color: #04110C; font-weight: 700; padding: 8px 20px; font-size: 13px;
+  color: #fff; font-weight: 700; padding: 8px 20px; font-size: 13px;
 }
 .btn-primary:hover { background: var(--accent2); border-color: var(--accent2); }
 .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
@@ -166,8 +166,64 @@ input[type=number] { width: 50px; text-align: center; }
 
 .pulsing { animation: pulse 1.4s infinite; }
 @keyframes pulse {
-  0%,100% { box-shadow: 0 0 0 0 rgba(16,185,129,.45); }
-  50%     { box-shadow: 0 0 0 7px rgba(16,185,129,0); }
+  0%,100% { box-shadow: 0 0 0 0 rgba(218,41,28,.45); }
+  50%     { box-shadow: 0 0 0 7px rgba(218,41,28,0); }
+}
+
+/* ── User chip ── */
+.user-chip {
+  position: relative; display: inline-flex; align-items: center; gap: 8px;
+  padding: 4px 10px 4px 5px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--border2); background: var(--panel2);
+  margin-left: 4px;
+}
+.user-chip:hover { border-color: var(--accent); }
+.user-av {
+  width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--accent), #A4031F);
+  color: #fff; font-weight: 700; font-size: 12px;
+  display: flex; align-items: center; justify-content: center; text-transform: uppercase;
+}
+.user-meta { line-height: 1.15; }
+.user-email { font-size: 11px; font-weight: 600; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-credits { font-size: 10px; color: var(--accent); font-weight: 700; }
+.user-menu {
+  display: none; position: absolute; top: 110%; right: 0; z-index: 50;
+  min-width: 180px; background: var(--panel); border: 1px solid var(--border);
+  border-radius: 10px; box-shadow: 0 12px 30px rgba(20,20,30,.14); padding: 6px;
+}
+.user-menu.open { display: block; }
+.um-row { font-size: 11px; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--border); }
+.um-item { display: block; font-size: 13px; font-weight: 600; color: var(--text);
+  padding: 9px 10px; border-radius: 7px; text-decoration: none; }
+.um-item:hover { background: var(--red-soft, #FFF1F2); color: var(--accent); }
+
+.autopilot-badge {
+  font-size: 10px; font-weight: 700; letter-spacing: .4px; white-space: nowrap;
+  color: #fff; background: linear-gradient(135deg, var(--accent), #A4031F);
+  padding: 4px 10px; border-radius: 999px;
+  box-shadow: 0 0 0 0 rgba(218,41,28,.5); animation: flameGlow 2s infinite;
+}
+
+/* ── Responsive ── */
+@media (max-width: 1080px) {
+  .right-panel { display: none; }
+}
+@media (max-width: 860px) {
+  html, body { overflow: auto; }
+  #app { height: auto; min-height: 100vh; }
+  .workspace { flex-direction: column; }
+  .left-panel, .right-panel { width: 100%; border: none; border-bottom: 1px solid var(--border); }
+  .left-panel { max-height: 42vh; }
+  .right-panel { display: block; }
+  .center-panel { min-height: 60vh; }
+  #topic-input { width: 140px; }
+  .brand-sub, .wc-badge { display: none; }
+}
+@media (max-width: 560px) {
+  .topbar { padding: 8px 12px; }
+  .user-email { max-width: 90px; }
+  .ctl .field-label { display: none; }
 }
 
 /* ── Panels ── */
@@ -195,7 +251,7 @@ input[type=number] { width: 50px; text-align: center; }
 .panel-title { font-size: 12px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; color: var(--muted); }
 .panel-count {
   font-size: 11px; font-weight: 600; color: var(--accent2);
-  background: rgba(16,185,129,.1);
+  background: rgba(218,41,28,.1);
   padding: 2px 8px; border-radius: 999px;
 }
 
@@ -261,7 +317,7 @@ input[type=number] { width: 50px; text-align: center; }
   text-transform: uppercase;
 }
 
-.chip.green { background: rgba(16,185,129,.14); color: var(--accent2); }
+.chip.green { background: rgba(218,41,28,.14); color: var(--accent2); }
 .chip.live  { background: rgba(239,68,68,.14);  color: #F87171; }
 .chip.fact  { background: rgba(59,130,246,.14); color: #60A5FA; }
 
@@ -274,7 +330,7 @@ input[type=number] { width: 50px; text-align: center; }
   align-items: center; justify-content: center;
   padding: 24px; gap: 16px;
   background:
-    radial-gradient(ellipse 60% 50% at 50% 0%, rgba(16,185,129,.04), transparent),
+    radial-gradient(ellipse 60% 50% at 50% 0%, rgba(218,41,28,.04), transparent),
     var(--bg);
 }
 
@@ -429,6 +485,7 @@ input[type=number] { width: 50px; text-align: center; }
     </div>
     <span class="wc-badge">FIFA WORLD CUP 2026</span>
     <span class="status-pill" id="status-pill"><span class="dot"></span><span id="status-text">Checking data source…</span></span>
+    <span class="autopilot-badge" id="autopilot" style="display:none" title="Auto-pilot scheduler"></span>
     <div class="spacer"></div>
     <span class="ctl"><span class="field-label">🌍 Trends</span>
       <select id="trend-country" title="Pick a country" onchange="loadGoogleTrends()"></select>
@@ -448,6 +505,17 @@ input[type=number] { width: 50px; text-align: center; }
     <button class="btn highlight-toggle" id="hlbtn" onclick="toggleHighlight()" title="Player highlight reel — auto-picks the hottest trending star, sharpened action footage + hype">⚡ Highlight</button>
     <button class="btn upload-toggle" id="upbtn" onclick="toggleUpload()" title="Auto-upload each finished video to YouTube (and delete from server if AUTO_DELETE is on)">☁ Auto-post</button>
     <button class="btn btn-primary" id="genbtn" onclick="generate()">Generate</button>
+    <div class="user-chip" id="user-chip" onclick="toggleUserMenu(event)">
+      <div class="user-av" id="user-av">U</div>
+      <div class="user-meta">
+        <div class="user-email" id="user-email">…</div>
+        <div class="user-credits" id="user-credits"></div>
+      </div>
+      <div class="user-menu" id="user-menu">
+        <div class="um-row" id="um-id">Loading…</div>
+        <a class="um-item" href="#" onclick="doLogout(event)">↪ Sign out</a>
+      </div>
+    </div>
   </div>
 
   <!-- Workspace -->
@@ -523,7 +591,59 @@ async function loadStatus() {
       txt.textContent = '';
       pill.title = 'Set the FOOTBALL_DATA_API_KEY environment variable (free at football-data.org) and restart to generate Shorts from live World Cup 2026 matches.';
     }
+    if (s.user) renderUser(s.user);
+    renderAutopilot(s.scheduler, s.user);
   } catch {}
+}
+
+function renderAutopilot(sch, user) {
+  const b = $('#autopilot');
+  if (!b) return;
+  if (sch && sch.enabled) {
+    const every = sch.interval_hours == 1 ? 'hour' : sch.interval_hours + 'h';
+    b.textContent = `🤖 Auto-pilot · every ${every} · ${sch.privacy}`;
+    b.style.display = '';
+    b.title = `Auto-generates a trending Short every ${every} and posts it ${sch.privacy}. Runs so far: ${sch.runs}.`;
+  } else {
+    b.style.display = 'none';
+  }
+  // Admins get a "Run auto-pilot now" item in the user menu.
+  if (user && user.is_admin && !$('#um-runnow')) {
+    const a = document.createElement('a');
+    a.id = 'um-runnow'; a.className = 'um-item'; a.href = '#';
+    a.textContent = '🤖 Run auto-pilot now';
+    a.onclick = runAutopilotNow;
+    $('#um-id').after(a);
+  }
+}
+
+async function runAutopilotNow(e) {
+  e.preventDefault();
+  $('#user-menu').classList.remove('open');
+  const r = await fetch('/api/scheduler/run-now', {method: 'POST'});
+  const d = await r.json().catch(() => ({}));
+  toast(r.ok ? '🤖 Auto-pilot run started — generating + posting public'
+             : '⚠ ' + (d.error || 'failed'));
+  loadLibrary();
+}
+
+// ── USER ──────────────────────────────────────────────────────
+function renderUser(u) {
+  const name = u.name || u.email;
+  $('#user-email').textContent = name;
+  $('#user-av').textContent = (name[0] || 'U');
+  $('#user-credits').textContent = u.is_admin ? '∞ credits' : (u.credits + ' credits');
+  $('#um-id').textContent = u.email + (u.plan ? ' · ' + u.plan : '');
+}
+function toggleUserMenu(e) {
+  e.stopPropagation();
+  $('#user-menu').classList.toggle('open');
+}
+document.addEventListener('click', () => $('#user-menu')?.classList.remove('open'));
+async function doLogout(e) {
+  e.preventDefault();
+  await fetch('/api/auth/logout', {method: 'POST'});
+  location.href = '/login';
 }
 
 // ── LIBRARY ───────────────────────────────────────────────────
@@ -745,7 +865,7 @@ async function generate() {
   btn.disabled = true; btn.textContent = 'Running…';
   btn.classList.add('pulsing');
   const mode = highlightOn ? 'highlight' : (trendingOn ? 'trending' : 'auto');
-  await api('/api/generate', {
+  const r = await fetch('/api/generate', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({
@@ -756,6 +876,9 @@ async function generate() {
       auto_upload: uploadOn,
     }),
   });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) toast('⚠ ' + (d.error || 'Generation failed'));
+  else { loadStatus(); loadLibrary(); }
   setTimeout(() => {
     btn.disabled = false; btn.textContent = 'Generate';
     btn.classList.remove('pulsing');

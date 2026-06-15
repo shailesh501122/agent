@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign in — Shorts Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+{% include 'auth.css.html' %}
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="brand">
+    <div class="brand-mark">⚽</div>
+    <div>
+      <div class="brand-name">Shorts Studio</div>
+      <div class="brand-sub">AI Football Shorts</div>
+    </div>
+  </div>
+  <div class="card">
+    <h1>Welcome back</h1>
+    <p class="sub">Sign in to generate and publish viral football Shorts.</p>
+    <div class="err" id="err"></div>
+    <form id="form" onsubmit="return doLogin(event)">
+      <label for="email">Email</label>
+      <input type="email" id="email" placeholder="you@example.com" autocomplete="email" required>
+      <label for="password">Password</label>
+      <input type="password" id="password" placeholder="••••••••" autocomplete="current-password" required>
+      <button class="btn" id="btn" type="submit">Sign in</button>
+    </form>
+    <div class="alt">New here? <a href="/register">Create an account</a></div>
+  </div>
+  <div class="feat"><span>🔥 Live trends</span><span>⚡ Highlight reels</span><span>☁ Auto-post to YouTube</span></div>
+</div>
+<script>
+async function doLogin(e){
+  e.preventDefault();
+  const btn=document.getElementById('btn'), err=document.getElementById('err');
+  btn.disabled=true; btn.textContent='Signing in…'; err.classList.remove('show');
+  try{
+    const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({email:email.value,password:password.value})});
+    const d=await r.json();
+    if(r.ok){ location.href='/'; }
+    else { err.textContent=d.error||'Login failed'; err.classList.add('show'); }
+  }catch{ err.textContent='Network error'; err.classList.add('show'); }
+  btn.disabled=false; btn.textContent='Sign in';
+  return false;
+}
+</script>
+</body>
+</html>
